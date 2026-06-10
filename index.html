@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🌟 奇妙世界大探險</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', 'Noto Sans TC', sans-serif; touch-action: none; overflow: hidden; background-color: #f0f9ff; }
+        #gameCanvas { display: block; width: 100%; height: 100%; }
+        .d-pad-btn { background: rgba(255, 255, 255, 0.8); border-radius: 50%; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 60px; height: 60px; display: flex; justify-content: center; align-items: center; font-size: 24px; user-select: none; cursor: pointer; }
+        .d-pad-btn:active { background: rgba(200, 200, 200, 0.9); transform: scale(0.95); }
+        .pulse-anim { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        #start-screen {
+            background-color: #1c3d27; 
+            background-image: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.4)), url('https://i.imgur.com/vHqJv6C.png'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+    </style>
+</head>
+<body class="fixed inset-0 w-full h-full flex flex-col">
+
+    <div id="start-screen" class="absolute inset-0 z-[60] flex flex-col items-center justify-end pb-8 md:pb-12 transition-opacity duration-500 overflow-y-auto px-4">
+        <div class="bg-black/40 p-4 md:p-6 rounded-3xl mb-4 w-full max-w-xl shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] backdrop-blur-md border border-white/20 overflow-y-auto max-h-[45vh] hide-scrollbar">
+            <h2 class="text-yellow-300 text-lg md:text-xl font-black text-center mb-3 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-wide">👉 請選擇探險主題 👈</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="category-container">
+                <button class="cat-btn bg-white text-gray-800 shadow-md px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="animals">🦁 動物園</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="vehicles">🚗 交通</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="daily">🏠 生活</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="space">🚀 太空</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="plants">🌻 植物</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="food">🍎 食物</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="english_alpha">🔤 英文字母</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="english_words">📝 英文單字</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="bopomofo">ㄅ 注音符號</button>
+                <button class="cat-btn bg-white/30 text-white hover:bg-white/50 px-2 py-2 rounded-xl font-bold text-sm md:text-base hover:scale-105 transition-transform" data-cat="numbers">🔢 趣味數字</button>
+            </div>
+        </div>
+
+        <button id="btn-start-game" class="cursor-pointer bg-amber-400 text-stone-900 px-12 py-3.5 md:px-16 md:py-4 rounded-full text-2xl md:text-3xl font-black shadow-[0_12px_24px_rgba(0,0,0,0.6)] hover:bg-amber-300 active:scale-95 transition-all pulse-anim border-4 border-white/80 tracking-wider">
+            Ready Go! 🚀
+        </button>
+    </div>
+
+    <div id="top-bar" class="bg-emerald-500 text-white shadow-md z-10 shrink-0 transition-colors duration-500">
+        <div class="max-w-5xl mx-auto px-3 py-2 md:py-3 flex justify-between items-center">
+            <h1 class="text-base md:text-3xl font-black drop-shadow-md flex items-center gap-1 md:gap-2">
+                <span id="title-icon">🦁</span> 
+                <span id="title-text" class="inline">動物園</span>
+                <span id="level-badge" class="ml-1 md:ml-2 text-[10px] md:text-sm bg-white text-emerald-600 px-1.5 py-0.5 md:px-2 md:py-1 rounded-full font-bold whitespace-nowrap">Lv. 1 / 3</span>
+            </h1>
+            
+            <div class="flex items-center gap-2 md:gap-6">
+                <button id="btn-toggle-music" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1 px-2.5 md:py-2 md:px-3 rounded-full shadow-md transition-colors text-xs md:text-base border-2 border-white/50 cursor-pointer" title="音樂開關">🎵</button>
+                <button id="btn-exit-game" class="bg-rose-500 hover:bg-rose-600 text-white font-bold py-1 px-2.5 md:py-2 md:px-4 rounded-full shadow-md transition-colors text-xs md:text-base border-2 border-white/50 cursor-pointer">🚪 回首頁</button>
+                <button id="current-avatar-btn" class="w-8 h-8 md:w-12 md:h-12 bg-white rounded-full flex items-center justify-center text-lg md:text-2xl shadow-lg border-2 border-white overflow-hidden shrink-0 cursor-pointer">🤠</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-ui-area" class="relative flex-1 w-full h-full overflow-hidden hidden">
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="owl-dialog" class="absolute top-2 md:top-4 left-1/2 -translate-x-1/2 w-[94%] max-w-md bg-white rounded-xl md:rounded-2xl shadow-xl border-2 md:border-4 border-amber-300 p-2.5 md:p-4 flex gap-2 md:gap-4 items-start z-10">
+            <div class="text-3xl md:text-4xl shrink-0 pulse-anim">🦉</div>
+            <div class="flex-1 min-w-0">
+                <p id="owl-text" class="text-gray-700 font-bold text-sm md:text-lg leading-snug break-words">準備好出發了嗎？讓我們開始探險吧！</p>
+                <div class="mt-1.5 md:mt-2 flex justify-between items-center gap-2">
+                    <button id="btn-hint" class="bg-blue-100 text-blue-600 px-3 py-1 rounded-lg text-xs md:text-sm font-bold hover:bg-blue-200 whitespace-nowrap cursor-pointer">🔊 聽提示</button>
+                    <span id="score-display" class="text-amber-500 font-black text-xs md:text-base whitespace-nowrap">進度: 0 / 3</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hidden md:block absolute bottom-4 left-1/2 -translate-x-1/2 text-gray-800 bg-white/70 px-4 py-2 rounded-full text-sm font-bold shadow-md z-10 pointer-events-none">
+            🕹️ 使用 <span class="bg-gray-800 text-white px-2 py-0.5 rounded">方向鍵 / WASD</span> 移動，或 <span class="bg-gray-800 text-white px-2 py-0.5 rounded">點擊畫面</span> 讓探險家跟著走！
+        </div>
+
+        <div class="md:hidden absolute bottom-4 left-4 w-28 h-28 z-10 pointer-events-none pb-safe">
+            <div class="relative w-full h-full">
+                <div id="btn-up" class="d-pad-btn absolute top-0 left-1/2 -translate-x-1/2 pointer-events-auto !w-12 !h-12 text-xl">⬆️</div>
+                <div id="btn-down" class="d-pad-btn absolute bottom-0 left-1/2 -translate-x-1/2 pointer-events-auto !w-12 !h-12 text-xl">⬇️</div>
+                <div id="btn-left" class="d-pad-btn absolute top-1/2 left-0 -translate-y-1/2 pointer-events-auto !w-12 !h-12 text-xl">⬅️</div>
+                <div id="btn-right" class="d-pad-btn absolute top-1/2 right-0 -translate-y-1/2 pointer-events-auto !w-12 !h-12 text-xl">➡️</div>
+            </div>
+        </div>
+
+        <div id="minigame-overlay" class="hidden absolute inset-0 bg-gray-900/80 z-40 flex flex-col items-center justify-center p-4">
+            <h2 id="minigame-title" class="text-white text-3xl md:text-5xl font-black mb-2 animate-bounce text-center">⚠️ 危機來襲 ⚠️</h2>
+            <p id="minigame-desc" class="text-amber-300 text-lg md:text-2xl font-bold mb-6 text-center">快點擊畫面！</p>
+            <div id="cloud-container" class="relative w-full max-w-2xl h-[55vh] bg-blue-900/50 rounded-xl overflow-hidden border-2 md:border-4 border-gray-500 shadow-2xl cursor-crosshair"></div>
+        </div>
+    </div>
+
+    <div id="avatar-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-5 md:p-6 max-w-sm w-full shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div class="mb-5">
+                <label class="block text-gray-700 text-base font-black mb-2">✏️ 探險家的名字：</label>
+                <input type="text" id="player-name-input" value="探險家" maxlength="10" class="w-full bg-amber-50 border-2 border-amber-300 rounded-xl px-4 py-2 font-bold text-gray-800 focus:outline-none focus:border-amber-500 text-lg">
+            </div>
+
+            <h3 class="text-xl md:text-2xl font-black text-center mb-3 text-gray-800 border-t pt-3">選擇外觀圖示</h3>
+            <div class="grid grid-cols-4 gap-3 mb-4">
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🤠">🤠</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="👧">👧</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="👦">👦</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🧑‍🚀">🧑‍🚀</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🦸‍♂️">🦸‍♂️</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🦸‍♀️">🦸‍♀️</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🧙‍♂️">🧙‍♂️</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🥷">🥷</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🤖">🤖</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🐶">🐶</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🐱">🐱</button>
+                <button class="avatar-opt text-3xl md:text-4xl hover:scale-125 transition-transform cursor-pointer" data-avatar="🐻">🐻</button>
+            </div>
+            <div class="relative w-full mb-4">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-300"></div></div>
+                <div class="relative flex justify-center"><span class="bg-white px-2 text-xs text-gray-500">或</span></div>
+            </div>
+            <label class="block w-full bg-blue-500 hover:bg-blue-600 text-white text-center font-bold py-2.5 rounded-xl cursor-pointer shadow-md text-sm md:text-base">
+                📷 上傳我的照片
+                <input type="file" id="upload-photo" accept="image/*" class="hidden">
+            </label>
+            <button id="close-avatar-btn" class="mt-3 w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 rounded-xl text-sm cursor-pointer">確認完成</button>
+        </div>
+    </div>
+
+    <div id="success-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full text-center shadow-2xl relative overflow-hidden">
+            <div class="text-5xl md:text-6xl mb-3 animate-bounce">🎉</div>
+            <h2 id="success-title" class="text-2xl md:text-3xl font-black text-emerald-600 mb-2">太棒了！</h2>
+            <p id="success-msg" class="text-gray-600 text-sm md:text-lg mb-6 font-bold">你完成了這一關的任務！</p>
+            <button id="btn-next-level" class="cursor-pointer w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-2xl text-lg md:text-xl shadow-lg">
+                進入下一關 ➡️
+            </button>
+            <div id="confetti-container" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 完整遊戲資料字典 (每個主題皆補滿完整項目) ---
+        const vocabData = {
+            animals: {
+                name: '動物園', color: '#10b981', icon: '🦁', bgTheme: '#d1fae5', 
+                items: [
+                    { word: 'Lion', emoji: '🦁', clue: '有著長長鬃毛，會發出吼叫聲的萬獸之王。' },
+                    { word: 'Elephant', emoji: '🐘', clue: '有著長長鼻子和巨大耳朵，喜歡玩水。' },
+                    { word: 'Monkey', emoji: '🐒', clue: '非常調皮，最喜歡在樹上跳來跳去吃香蕉。' },
+                    { word: 'Penguin', emoji: '🐧', clue: '穿著黑白燕尾服，住在冰天雪地裡。' },
+                    { word: 'Giraffe', emoji: '🦒', clue: '脖子長長的，可以吃到很高樹葉的動物。' },
+                    { word: 'Tiger', emoji: '🐯', clue: '身上有黑色條紋，看起來像一隻大貓咪。' },
+                    { word: 'Bear', emoji: '🐻', clue: '體型很大，喜歡吃蜂蜜，冬天會冬眠。' },
+                    { word: 'Zebra', emoji: '🦓', clue: '身上有著黑白相間條紋的馬。' },
+                    { word: 'Cat', emoji: '🐱', clue: '非常愛乾淨，高興的時候會發出呼嚕呼嚕的聲音。' },
+                    { word: 'Dog', emoji: '🐶', clue: '我們最忠實的好朋友，高興時會搖尾巴汪汪叫。' },
+                    { word: 'Rabbit', emoji: '🐰', clue: '有著長長的耳朵，最喜歡吃紅蘿蔔。' },
+                    { word: 'Pig', emoji: '🐷', clue: '有著圓圓的鼻子，會發出可愛的哼哼聲。' },
+                    { word: 'Cow', emoji: '🐮', clue: '身上有黑白斑點，會幫我們製造好喝的牛奶。' },
+                    { word: 'Sheep', emoji: '🐑', clue: '身上長滿了白白軟軟的毛，摸起來好舒服。' },
+                    { word: 'Horse', emoji: '🐴', clue: '跑得非常快，奔跑的時候會有「噠噠」的馬蹄聲。' },
+                    { word: 'Frog', emoji: '🐸', clue: '穿著綠色衣服，喜歡在池塘邊跳來跳去呱呱叫。' },
+                    { word: 'Turtle', emoji: '🐢', clue: '背著重重的殼，雖然走路慢吞吞但很可愛。' },
+                    { word: 'Fish', emoji: '🐟', clue: '在水裡游來游去，不需要靠鼻子就能呼吸。' },
+                    { word: 'Bird', emoji: '🐦', clue: '有著漂亮的翅膀，可以在天空中飛翔唱歌。' },
+                    { word: 'Kangaroo', emoji: '🦘', clue: '肚子前面有一個神奇的袋子，可以把小寶寶裝在裡面跳。' }
+                ]
+            },
+            vehicles: {
+                name: '交通工具', color: '#3b82f6', icon: '🚗', bgTheme: '#dbeafe',
+                items: [
+                    { word: 'Car', emoji: '🚗', clue: '有四個輪子，爸爸媽媽會開著它載你出門。' },
+                    { word: 'Bus', emoji: '🚌', clue: '很大一台，可以載很多很多人的車子。' },
+                    { word: 'Train', emoji: '🚂', clue: '會在鐵軌上行駛，發出「嘟嘟」的聲音。' },
+                    { word: 'Airplane', emoji: '✈️', clue: '有兩個大翅膀，可以在天上飛得好高好遠。' },
+                    { word: 'Bicycle', emoji: '🚲', clue: '需要用腳踩踏板才能前進的兩輪車。' },
+                    { word: 'Boat', emoji: '🚢', clue: '可以在水上航行，帶我們過河或出海。' },
+                    { word: 'Helicopter', emoji: '🚁', clue: '頭頂有大大的螺旋槳轉呀轉，可以直直飛上天。' },
+                    { word: 'Truck', emoji: '🚚', clue: '後面有很大的空間，可以幫忙載運很多貨物。' },
+                    { word: 'Motorcycle', emoji: '🏍️', clue: '只有兩個輪子，騎乘的時候一定要戴好安全帽喔！' },
+                    { word: 'Taxi', emoji: '🚕', clue: '路上常見的黃色車子，只要招招手就會停下來載你。' },
+                    { word: 'Police Car', emoji: '🚓', clue: '車頂有紅藍色閃燈，是警察叔叔用來抓壞人的車。' },
+                    { word: 'Fire Engine', emoji: '🚒', clue: '紅色的車身，上面有長長的水管可以幫忙滅火。' },
+                    { word: 'Ambulance', emoji: '🚑', clue: '白色的車上有紅十字，專門載生病受傷的人去醫院。' },
+                    { word: 'Tractor', emoji: '🚜', clue: '輪子超級大，在農田裡幫忙農夫翻土的好幫手。' },
+                    { word: 'Scooter', emoji: '🛴', clue: '有根直直的把手，一隻腳踩在上面，另一隻腳滑行的車。' },
+                    { word: 'Canoe', emoji: '🛶', clue: '小小尖尖的船，需要我們拿著木槳在水裡努力划。' },
+                    { word: 'Roller Skates', emoji: '🛼', clue: '穿在腳上的特殊鞋子，底部有輪子可以讓你溜來溜去。' },
+                    { word: 'Skateboard', emoji: '🛹', clue: '一塊裝著四個輪子的板子，可以在上面練習帥氣的動作。' },
+                    { word: 'High-speed Rail', emoji: '🚄', clue: '車頭尖尖的，跑得比一般火車還要快非常多。' },
+                    { word: 'Cable Car', emoji: '🚡', clue: '掛在半空中的車廂，可以輕輕鬆鬆載我們爬上高高的山。' }
+                ]
+            },
+            daily: {
+                name: '生活用品', color: '#f59e0b', icon: '🏠', bgTheme: '#fef3c7',
+                items: [
+                    { word: 'Cup', emoji: '🥤', clue: '口渴的時候，我們需要用它來裝水喝。' },
+                    { word: 'Toothbrush', emoji: '🪥', clue: '每天早上和睡前，都要用它來讓牙齒亮晶晶。' },
+                    { word: 'Book', emoji: '📖', clue: '裡面有很多故事和圖片，睡前喜歡看。' },
+                    { word: 'Clock', emoji: '⏰', clue: '會發出滴答聲，告訴我們現在幾點了。' },
+                    { word: 'Bed', emoji: '🛏️', clue: '軟綿綿的，累的時候躺在上面睡覺最舒服了。' },
+                    { word: 'Shoes', emoji: '👟', clue: '出門的時候，一定要穿在腳上保護腳丫子。' },
+                    { word: 'Umbrella', emoji: '☂️', clue: '下雨的時候撐開它，身體就不會淋濕了。' },
+                    { word: 'Chair', emoji: '🪑', clue: '吃飯或看書的時候，我們可以坐在上面。' },
+                    { word: 'Soap', emoji: '🧼', clue: '洗手的時候搓一搓，會產生很多香香的泡泡。' },
+                    { word: 'Toilet', emoji: '🚽', clue: '想尿尿或大便的時候，要乖乖坐在上面上廁所喔。' },
+                    { word: 'Key', emoji: '🔑', clue: '要出門或回家的時候，用來打開門鎖的金屬小工具。' },
+                    { word: 'Glasses', emoji: '👓', clue: '戴在眼睛前面的小窗戶，可以讓你看得更清楚。' },
+                    { word: 'Pants', emoji: '👖', clue: '穿在下半身的衣服，有兩個褲管讓腳伸進去。' },
+                    { word: 'Shirt', emoji: '👕', clue: '出門前要穿在上半身，保護身體不著涼。' },
+                    { word: 'Socks', emoji: '🧦', clue: '穿鞋子之前要先套在腳上，讓腳丫子保暖又舒服。' },
+                    { word: 'Hat', emoji: '🧢', clue: '出門遇到大太陽的時候，戴在頭上可以幫忙遮陽。' },
+                    { word: 'Phone', emoji: '📱', clue: '可以打電話給阿公阿嬤，也可以用來看漂亮的照片。' },
+                    { word: 'Television', emoji: '📺', clue: '客廳裡大大的螢幕，我們可以用它來看喜歡的卡通。' },
+                    { word: 'Lamp', emoji: '💡', clue: '天黑的時候打開它，房間就會瞬間變得亮晶晶。' },
+                    { word: 'Door', emoji: '🚪', clue: '進出房間的時候，都要記得打開和關上它喔。' }
+                ]
+            },
+            space: {
+                name: '神秘太空', color: '#6366f1', icon: '🚀', bgTheme: '#e0e7ff',
+                items: [
+                    { word: 'Earth', emoji: '🌍', clue: '有著豐富的水和空氣，從太空看是一顆美麗的藍色水球，是我們的家。' },
+                    { word: 'Sun', emoji: '☀️', clue: '太陽系的老大，是一顆超級大的發光火球，給地球光和溫暖。' },
+                    { word: 'Moon', emoji: '🌕', clue: '繞著地球轉的好朋友，上面沒有空氣，有很多坑坑疤疤的隕石坑。' },
+                    { word: 'Saturn', emoji: '🪐', clue: '太陽系裡的漂亮行星，身上圍繞著冰塊和石頭做成的大呼拉圈。' },
+                    { word: 'Meteor', emoji: '☄️', clue: '宇宙裡的小石頭掉下來，在夜空劃過一道亮亮的光，看到要趕快許願喔！' },
+                    { word: 'Satellite', emoji: '🛰️', clue: '飛在太空中的小機器人，可以從很高的地方幫我們看雲朵和預測天氣。' },
+                    { word: 'Galaxy', emoji: '🌌', clue: '數都數不清的星星聚集在一起，在太空中像一條發光的巨大河流。' },
+                    { word: 'Telescope', emoji: '🔭', clue: '像巨大的放大鏡，天文學家用它來看清楚宇宙中好遠好遠的星球。' },
+                    { word: 'Astronaut', emoji: '🧑‍🚀', clue: '穿著厚厚的太空衣，搭乘太空船到無重力的宇宙中做科學研究。' },
+                    { word: 'Rocket', emoji: '🚀', clue: '力量超級大，尾巴會噴火，負責把科學設備和太空人送上宇宙。' },
+                    { word: 'Star', emoji: '⭐', clue: '在夜空中一閃一閃亮晶晶的，看起來就像是用天空裡的小鑽石。' },
+                    { word: 'Alien', emoji: '👽', clue: '住在別的星球上，長相可能跟我們很不一樣的神祕外星朋友。' },
+                    { word: 'UFO', emoji: '🛸', clue: '傳說中外星人搭乘的飛船，長得像一個會在天上飛的盤子。' },
+                    { word: 'Shooting Star', emoji: '🌠', clue: '跑得非常快的星星，在天空中拖著長長的尾巴，一下就不見了。' },
+                    { word: 'New Moon', emoji: '🌑', clue: '月亮偷偷躲起來的時候，天上一片黑漆漆看不到它。' },
+                    { word: 'Crescent Moon', emoji: '🌙', clue: '彎彎的月亮，看起來就像是一根發光的黃色香蕉。' },
+                    { word: 'Sun Face', emoji: '🌞', clue: '給地球光和溫暖的太陽公公，看起來好像在對我們微笑。' },
+                    { word: 'Globe', emoji: '🌎', clue: '我們居住的藍色星球的另一面，上面有很大的海洋和陸地。' },
+                    { word: 'Night Sky', emoji: '🌃', clue: '太陽下山之後，天空會變成深藍色，還會佈滿美麗的星星。' },
+                    { word: 'Antenna', emoji: '📡', clue: '像一個大大的碗，在地球上負責接收太空船傳回來的重要訊號。' }
+                ]
+            },
+            plants: {
+                name: '奇妙植物', color: '#84cc16', icon: '🌻', bgTheme: '#ecfccb',
+                items: [
+                    { word: 'Flower', emoji: '🌻', clue: '有漂亮的花瓣，聞起來香香的。' },
+                    { word: 'Tree', emoji: '🌳', clue: '有粗粗的樹幹和很多綠葉，可以讓我們乘涼。' },
+                    { word: 'Leaf', emoji: '🍃', clue: '長在樹枝上，秋天時可能會變成黃色或紅色掉下來。' },
+                    { word: 'Grass', emoji: '🌱', clue: '鋪在地上綠綠的，踩起來軟軟的。' },
+                    { word: 'Seed', emoji: '🌰', clue: '把它種在土裡澆水，就會慢慢長大。' },
+                    { word: 'Mushroom', emoji: '🍄', clue: '長得像一把小傘，下雨後常出現在森林裡。' },
+                    { word: 'Cactus', emoji: '🌵', clue: '住在沙漠裡，身上長滿了刺刺的針。' },
+                    { word: 'Rose', emoji: '🌹', clue: '非常美麗的紅色花朵，但莖上有刺喔。' },
+                    { word: 'Pine Tree', emoji: '🌲', clue: '長得非常高，葉子像針一樣尖尖的，聖誕節會拿來佈置。' },
+                    { word: 'Palm Tree', emoji: '🌴', clue: '住在熱帶海邊，長著像大扇子一樣的綠色大葉子。' },
+                    { word: 'Tulip', emoji: '🌷', clue: '長得像彩色小杯子一樣的漂亮花朵，有很多種顏色。' },
+                    { word: 'Cherry Blossom', emoji: '🌸', clue: '春天開出的粉紅色小花，微風吹過時會下起浪漫的花瓣雨。' },
+                    { word: 'Clover', emoji: '🍀', clue: '通常有三片小葉子，如果你幸運找到四片的，會帶來好運喔！' },
+                    { word: 'Fern', emoji: '🌿', clue: '喜歡生長在潮濕的地方，長長的葉子形狀看起來就像羽毛。' },
+                    { word: 'Bamboo', emoji: '🎋', clue: '綠色一節一節的，長得非常快，是可愛大貓熊最喜歡的食物。' },
+                    { word: 'Hibiscus', emoji: '🌺', clue: '開在熱帶的鮮豔大花，去海島玩的時候常有人把它戴在頭上。' },
+                    { word: 'Fallen Leaf', emoji: '🍂', clue: '秋天變黃後從樹上掉下來的葉子，踩在上面會有沙沙的聲音。' },
+                    { word: 'Maple Leaf', emoji: '🍁', clue: '秋天的時候會變成美麗的橘紅色，形狀長得就像小手掌。' },
+                    { word: 'Rice Plant', emoji: '🌾', clue: '結出金黃色的穀粒，是我們每天吃的白飯的來源喔。' },
+                    { word: 'Blossom', emoji: '💮', clue: '白色的漂亮花朵，會在果樹上綻放，然後慢慢長成好吃的水果。' }
+                ]
+            },
+            food: {
+                name: '美味食物', color: '#ef4444', icon: '🍎', bgTheme: '#fee2e2',
+                items: [
+                    { word: 'Apple', emoji: '🍎', clue: '紅紅的、圓圓的，吃起來脆脆甜甜的水果。' },
+                    { word: 'Banana', emoji: '🍌', clue: '黃色的、彎彎的，剝開皮就可以吃，猴子最喜歡。' },
+                    { word: 'Milk', emoji: '🥛', clue: '白色的飲料，喝了可以讓骨頭變強壯。' },
+                    { word: 'Pizza', emoji: '🍕', clue: '圓圓的餅皮上鋪滿了起司和料，烤過非常好吃。' },
+                    { word: 'Bread', emoji: '🍞', clue: '用麵粉烤出來的，早餐常塗果醬一起吃。' },
+                    { word: 'Egg', emoji: '🥚', clue: '母雞生下來的，可以煮成荷包蛋或水煮蛋。' },
+                    { word: 'Cake', emoji: '🎂', clue: '生日的時候一定會有，上面會插蠟燭。' },
+                    { word: 'Ice Cream', emoji: '🍦', clue: '冰冰涼涼甜甜的，夏天吃最棒了。' },
+                    { word: 'Hamburger', emoji: '🍔', clue: '兩片圓圓的軟麵包，中間夾著好吃的肉片和生菜。' },
+                    { word: 'French Fries', emoji: '🍟', clue: '馬鈴薯切成長條狀，炸得金黃酥脆，沾番茄醬很好吃。' },
+                    { word: 'Hot Dog', emoji: '🌭', clue: '把長長的香腸，夾在長條形的麵包裡一起吃。' },
+                    { word: 'Rice', emoji: '🍚', clue: '白白軟軟的一粒一粒，是我們每天吃飯最主要的主食。' },
+                    { word: 'Noodles', emoji: '🍜', clue: '長長一條一條的，吃的時候會發出開心的吸溜聲。' },
+                    { word: 'Sushi', emoji: '🍣', clue: '有名的日本美食，把新鮮的魚肉和飯捏在一起。' },
+                    { word: 'Cheese', emoji: '🧀', clue: '黃色的食物，卡通裡的老鼠最喜歡吃，味道香香濃濃的。' },
+                    { word: 'Carrot', emoji: '🥕', clue: '橘色長長的健康蔬菜，吃起來脆脆的，小白兔最喜歡。' },
+                    { word: 'Broccoli', emoji: '🥦', clue: '長得像一棵綠色小樹的蔬菜，吃了會讓你變得很強壯。' },
+                    { word: 'Strawberry', emoji: '🍓', clue: '紅紅的心型水果，上面有小小點點，吃起來酸酸甜甜的。' },
+                    { word: 'Watermelon', emoji: '🍉', clue: '外表綠色裡面紅色，有很多水分，夏天吃最消暑了。' },
+                    { word: 'Grapes', emoji: '🍇', clue: '一串一串的紫色小圓球，剝開皮吃起來甜甜又多汁。' }
+                ]
+            },
+            english_alpha: {
+                name: '英文字母', color: '#ec4899', icon: '🔤', bgTheme: '#fce7f3',
+                items: [
+                    { word: 'A', emoji: 'A', clue: '大寫的 A，形狀尖尖的，就像一座高高的小山。' },
+                    { word: 'B', emoji: 'B', clue: '大寫的 B，右邊胖嘟嘟的，上下有兩個大肚子。' },
+                    { word: 'C', emoji: 'C', clue: '大寫的 C，彎彎的，像夜空中漂亮的彎彎月亮。' },
+                    { word: 'D', emoji: 'D', clue: '大寫的 D，後面直直的，前面挺著一個大大的肚子。' },
+                    { word: 'E', emoji: 'E', clue: '身體橫橫長長的，看起來就像是一支大梳子。' },
+                    { word: 'F', emoji: 'F', clue: '像英文字母 E 掉了最下面的那一橫。' },
+                    { word: 'G', emoji: 'G', clue: '圓圓的像字母 C，但是尾巴往裡面捲。' },
+                    { word: 'H', emoji: 'H', clue: '兩根大柱子，中間用一條短線牽牽手。' },
+                    { word: 'I', emoji: 'I', clue: '直直細細的一根，長得就像是一根神奇仙女棒。' },
+                    { word: 'J', emoji: 'J', clue: '像雨傘底下的那個長長彎彎的傘把。' },
+                    { word: 'K', emoji: 'K', clue: '直直的小樹幹，右邊長出兩條斜斜的小樹枝。' },
+                    { word: 'L', emoji: 'L', clue: '直直坐下之後，腳板往右邊平平的伸出去。' },
+                    { word: 'M', emoji: 'M', clue: '高高低低連在一起，就像連續兩座尖尖的小山。' },
+                    { word: 'N', emoji: 'N', clue: '兩根大柱子，中間用一條斜斜的滑梯連起來。' },
+                    { word: 'O', emoji: 'O', clue: '圓圓滿滿的，就像一個好吃的甜甜圈。' },
+                    { word: 'P', emoji: 'P', clue: '一根直直的桿子，上面頂著一個圓圓的氣球。' },
+                    { word: 'Q', emoji: 'Q', clue: '一個大皮球，右下角長了一條斜斜的小尾巴。' },
+                    { word: 'R', emoji: 'R', clue: '長得像字母 P，但是右下角伸出一隻斜斜的腳站著。' },
+                    { word: 'S', emoji: 'S', clue: '身體彎來彎去，長得就像一條在草地上爬的小蛇。' },
+                    { word: 'T', emoji: 'T', clue: '一根直直的柱子，頭頂蓋了一片平平的大屋頂。' },
+                    { word: 'U', emoji: 'U', clue: '像一個張開大嘴巴的空杯子，可以用來裝水。' },
+                    { word: 'V', emoji: 'V', clue: '底下尖尖的，形狀像我們用手指比出「YA」的手勢。' },
+                    { word: 'W', emoji: 'W', clue: '長得像把字母 M 顛倒過來，波浪起伏的形狀。' },
+                    { word: 'X', emoji: 'X', clue: '兩根木棍交叉疊在一起，像打一個大叉叉。' },
+                    { word: 'Y', emoji: 'Y', clue: '上面開叉，長得像一棵分叉的小樹枝。' },
+                    { word: 'Z', emoji: 'Z', clue: '折來折去，像天空中閃過一道亮亮閃閃的閃電。' }
+                ]
+            },
+            english_words: {
+                name: '英文單字', color: '#8b5cf6', icon: '📝', bgTheme: '#ede9fe',
+                items: [
+                    { word: 'Ball', emoji: '⚽', clue: '圓圓的，可以用腳踢也可以用手拍的「球」叫 Ball。' },
+                    { word: 'Boy', emoji: '👦', clue: '像你一樣活潑勇敢又愛笑的「小男孩」叫 Boy。' },
+                    { word: 'Girl', emoji: '👧', clue: '綁著可愛辮子或留長頭髮的「小女孩」叫 Girl。' },
+                    { word: 'Sun', emoji: '☀️', clue: '白天在天上發光，給我們溫暖的「太陽」叫 Sun。' },
+                    { word: 'Star', emoji: '⭐', clue: '晚上在夜空中一閃一閃的「星星」叫 Star。' },
+                    { word: 'Milk', emoji: '🥛', clue: '白色的、每天喝了會讓骨頭變強壯的「牛奶」叫 Milk。' },
+                    { word: 'Apple', emoji: '🍎', clue: '紅紅甜甜、吃起來脆脆的「蘋果」叫 Apple。' },
+                    { word: 'Banana', emoji: '🍌', clue: '黃黃彎彎、剝開皮就能吃的「香蕉」叫 Banana。' },
+                    { word: 'Car', emoji: '🚗', clue: '有四個輪子，爸爸開著載你出門的「汽車」叫 Car。' },
+                    { word: 'Train', emoji: '🚂', clue: '在鐵軌上跑，發出嘟嘟聲的「火車」叫 Train。' },
+                    { word: 'Cat', emoji: '🐱', clue: '會發出喵喵聲、最喜歡洗臉的「小貓咪」叫 Cat。' },
+                    { word: 'Dog', emoji: '🐶', clue: '會對你搖尾巴、高興時汪汪叫的「小狗」叫 Dog。' },
+                    { word: 'Fish', emoji: '🐟', clue: '在水裡游來游去、不需要大口呼吸的「魚」叫 Fish。' },
+                    { word: 'Bird', emoji: '🐦', clue: '有漂亮羽毛、在樹上唱歌的「小鳥」叫 Bird。' },
+                    { word: 'Tree', emoji: '🌳', clue: '長著綠色葉子和大樹幹、可以乘涼的「大樹」叫 Tree。' },
+                    { word: 'Cake', emoji: '🎂', clue: '生日時切開，上面插著蠟燭的甜甜「蛋糕」叫 Cake。' },
+                    { word: 'Hat', emoji: '🧢', clue: '大太陽出門時，戴在頭上遮陽的「帽子」叫 Hat。' },
+                    { word: 'Toy', emoji: '🧸', clue: '你房間裡最喜歡拿來玩、陪伴你的「玩具」叫 Toy。' },
+                    { word: 'Water', emoji: '💧', clue: '口渴時一定要喝、透明亮晶晶的「水」叫 Water。' },
+                    { word: 'Baby', emoji: '👶', clue: '躺在嬰兒床裡、臉蛋軟綿綿好可愛的「小寶寶」叫 Baby。' }
+                ]
+            },
+            bopomofo: {
+                name: '注音符號', color: '#f43f5e', icon: 'ㄅ', bgTheme: '#ffe4e6',
+                items: [
+                    { word: 'ㄅ', emoji: 'ㄅ', clue: '注音符號 ㄅ，像爸爸的「爸」，也像我們上學背的「包」包。' },
+                    { word: 'ㄆ', emoji: 'ㄆ', clue: '注音符號 ㄆ，像婆婆的「婆」，也像紅紅好吃的「蘋」果。' },
+                    { word: 'ㄇ', emoji: 'ㄇ', clue: '注音符號 ㄇ，像媽媽的「媽」，也像喵喵叫的「貓」咪。' },
+                    { word: 'ㄈ', emoji: 'ㄈ', clue: '注音符號 ㄈ，像微風的「風」，也像在天上飛的「飛」機。' },
+                    { word: 'ㄉ', emoji: 'ㄉ', clue: '注音符號 ㄉ，像弟弟的「弟」，也像過生日吃的「蛋」糕。' },
+                    { word: 'ㄊ', emoji: 'ㄊ', clue: '注音符號 ㄊ，像跳舞的「跳」，也像甜甜的「糖」果。' },
+                    { word: 'ㄋ', emoji: 'ㄋ', clue: '注音符號 ㄋ，像奶奶的「奶」，也像強壯骨頭的「牛」奶。' },
+                    { word: 'ㄌ', emoji: 'ㄌ', clue: '注音符號 ㄌ，像老師的「老」，也像路上跑的「綠」色車子。' },
+                    { word: 'ㄍ', emoji: 'ㄍ', clue: '注音符號 ㄍ，像哥哥的「哥」，也像汪汪叫的「狗」狗。' },
+                    { word: 'ㄎ', emoji: 'ㄎ', clue: '注音符號 ㄎ，像上課的「課」，也像超級高大的「恐」龍。' },
+                    { word: 'ㄏ', emoji: 'ㄏ', clue: '注音符號 ㄏ，像海邊的「海」，也像好玩的「紅」氣球。' },
+                    { word: 'ㄐ', emoji: 'ㄐ', clue: '注音符號 ㄐ，像姐姐的「姐」，也像圓圓的「雞」蛋。' },
+                    { word: 'ㄑ', emoji: 'ㄑ', clue: '注音符號 ㄑ，像生氣的「氣」，也像飛上天的「氣」球。' },
+                    { word: 'ㄒ', emoji: 'ㄒ', clue: '注音符號 ㄒ，像喜歡的「喜」，也像夏天多汁的「西」瓜。' },
+                    { word: 'ㄓ', emoji: 'ㄓ', clue: '注音符號 ㄓ，像一張大「紙」，也像可愛哼哼叫的「豬」小弟。' },
+                    { word: 'ㄔ', emoji: 'ㄔ', clue: '注音符號 ㄔ，像小「車」子，也像用嘴巴「吃」東西。' },
+                    { word: 'ㄕ', emoji: 'ㄕ', clue: '注音符號 ㄕ，像天上的「閃」電，也像威風的萬獸之王「獅」子。' },
+                    { word: 'ㄖ', emoji: 'ㄖ', clue: '注音符號 ㄖ，像每天的「日」，也像溫暖的「日」頭太陽。' },
+                    { word: 'ㄗ', emoji: 'ㄗ', clue: '注音符號 ㄗ，像寫「字」，也像清早起床的「早」晨。' },
+                    { word: 'ㄘ', emoji: 'ㄘ', clue: '注音符號 ㄘ，像綠色的「草」地，也像大口大口吃小「菜」。' },
+                    { word: 'ㄙ', emoji: 'ㄙ', clue: '注音符號 ㄙ，像彩色的「絲」帶，也像好喝的「酸」奶。' },
+                    { word: 'ㄚ', emoji: 'ㄚ', clue: '注音符號 ㄚ，像烏鴉的「烏」，也像大聲喊「啊」。' },
+                    { word: 'ㄛ', emoji: 'ㄛ', clue: '注音符號 ㄛ，像每天清晨大公雞「喔」喔叫。' },
+                    { word: 'ㄜ', emoji: 'ㄜ', clue: '注音符號 ㄜ，像池塘裡高高游著的漂亮天「鵝」。' },
+                    { word: 'ㄝ', emoji: 'ㄝ', clue: '注音符號 ㄝ，像大樹上的小「葉」子。' },
+                    { word: 'ㄞ', emoji: 'ㄞ', clue: '注音符號 ㄞ，像高矮的「矮」，也像親愛的「愛」。' },
+                    { word: 'ㄟ', emoji: 'ㄟ', clue: '注音符號 ㄟ，像拍打的「浪」潮，也有人打招呼說「欸」。' },
+                    { word: 'ㄠ', emoji: 'ㄠ', clue: '注音符號 ㄠ，像冬天出門穿的防風「外套」。' },
+                    { word: 'ㄡ', emoji: 'ㄡ', clue: '注音符號 ㄡ，像海上飛翔的「海鷗」。' },
+                    { word: 'ㄢ', emoji: 'ㄢ', clue: '注音符號 ㄢ，像過馬路要注意的「安」全。' },
+                    { word: 'ㄣ', emoji: 'ㄣ', clue: '注音符號 ㄣ，像感恩的「恩」，也像好聽的「音」樂。' },
+                    { word: 'ㄤ', emoji: 'ㄤ', clue: '注音符號 ㄤ，像鞋子沾到泥巴變「骯」髒。' },
+                    { word: 'ㄥ', emoji: 'ㄥ', clue: '注音符號 ㄥ，像小蜜蜂飛過來「嗡」嗡叫。' },
+                    { word: 'ㄦ', emoji: 'ㄦ', clue: '注音符號 ㄦ，像阿公常哼的「兒」歌。' },
+                    { word: 'ㄧ', emoji: 'ㄧ', clue: '注音符號 ㄧ，像數字的「一」，也像身上穿的「衣」服。' },
+                    { word: 'ㄨ', emoji: 'ㄨ', clue: '注音符號 ㄨ，像跳舞的「舞」，也像飛翔的烏「鴉」。' },
+                    { word: 'ㄩ', emoji: 'ㄩ', clue: '注音符號 ㄩ，像天下落下的「雨」滴，也像海裡游的「魚」。' }
+                ]
+            },
+            numbers: {
+                name: '趣味數字', color: '#0ea5e9', icon: '🔢', bgTheme: '#e0f2fe',
+                items: [
+                    { word: '1', emoji: '1️⃣', clue: '數字 1，筆直一根，長得就像是好吃的棒棒糖。' },
+                    { word: '2', emoji: '2️⃣', clue: '數字 2，脖子彎彎的，像一隻在水裡游泳的小鴨子。' },
+                    { word: '3', emoji: '3️⃣', clue: '數字 3，耳朵彎彎的形狀，長得就像我們的小耳朵。' },
+                    { word: '4', emoji: '4️⃣', clue: '數字 4，三角旗幟小帆船，像在海裡前進的帆。' },
+                    { word: '5', emoji: '5️⃣', clue: '數字 5，挺著胖肚肚、戴著遮陽帽的小胖子。' },
+                    { word: '6', emoji: '6️⃣', clue: '數字 6，像一隻哨子，下面大大的圓圈像肚子。' },
+                    { word: '7', emoji: '7️⃣', clue: '數字 7，拐杖形狀，像老爺爺走路時拿的枴杖。' },
+                    { word: '8', emoji: '8️⃣', clue: '數字 8，上下兩個大圓圈堆疊，就像是可愛的雪人。' },
+                    { word: '9', emoji: '9️⃣', clue: '數字 9，上面一個大腦袋，下面拖著一條小尾巴。' },
+                    { word: '10', emoji: '🔟', clue: '數字 10，一根鉛筆加一個大雞蛋，兩個人牽牽手。' },
+                    { word: '11', emoji: '⑪', clue: '數字 11，兩根長得一模一樣的筆直竹竿站在一起。' },
+                    { word: '12', emoji: '⑫', clue: '數字 12，一根竹竿後面，跟著一隻游泳的小鴨子。' },
+                    { word: '13', emoji: '⑬', clue: '數字 13，一根竹竿後面，貼著一個粉紅小耳朵。' },
+                    { word: '14', emoji: '⑭', clue: '數字 14，一根竹竿後面，跟著一艘三角小帆船。' },
+                    { word: '15', emoji: '⑮', clue: '數字 15，一根竹竿後面，站著一個戴帽的大肚子。' },
+                    { word: '16', emoji: '⑯', clue: '數字 16，一根竹竿後面，跟著一把圓圓的小哨子。' },
+                    { word: '17', emoji: '⑰', clue: '數字 17，一根竹竿後面，靠著一根長長的老爺爺拐杖。' },
+                    { word: '18', emoji: '⑱', clue: '數字 18，一根竹竿後面，跟著一個胖胖的雙層雪人。' },
+                    { word: '19', emoji: '⑲', clue: '數字 19，一根竹竿後面，跟著一個大頭小尾巴。' },
+                    { word: '20', emoji: '⑳', clue: '數字 20，一隻小鴨子在前面，推著一個大雞蛋。' }
+                ]
+            }
+        };
+
+        const globalScale = 2.0;
+
+        // --- ★ 專屬危機小遊戲設定 ★ ---
+        const minigames = {
+            animals: { title: "⚠️ 搗蛋猴來了 ⚠️", desc: "快點擊搗蛋猴，給牠香蕉吃！", icon: "🐒", hit: "🍌", dir: 1, speed: 1, sway: 2 },
+            vehicles: { title: "⚠️ 前方有路障 ⚠️", desc: "快點擊路障，讓車車通過！", icon: "🚧", hit: "✨", dir: 1, speed: 0.8, sway: 0 },
+            daily: { title: "⚠️ 灰塵精靈來了 ⚠️", desc: "快點擊灰塵，把它們打掃乾淨！", icon: "💨", hit: "✨", dir: 1, speed: 0.6, sway: 1 },
+            space: { title: "⚠️ 隕石來襲 ⚠️", desc: "快點擊隕石，保護我們的太空船！", icon: "☄️", hit: "💥", dir: 1, speed: 1.5, sway: 0 },
+            plants: { title: "⚠️ 壞蟲蟲來了 ⚠️", desc: "快點擊蟲蟲，不要讓牠們吃掉葉子！", icon: "🐛", hit: "🦋", dir: 1, speed: 0.5, sway: 3 },
+            food: { title: "⚠️ 貪吃蒼蠅來了 ⚠️", desc: "快點擊蒼蠅，把它們趕走！", icon: "🪰", hit: "✨", dir: 1, speed: 1.2, sway: 5 },
+            english_alpha: { title: "⚠️ 泡泡飛走了 ⚠️", desc: "快點擊泡泡，把它們戳破！", icon: "🫧", hit: "💦", dir: -1, speed: 1, sway: 2 },
+            english_words: { title: "⚠️ 飛碟來了 ⚠️", desc: "快點擊飛碟，和外星人打招呼！", icon: "🛸", hit: "👋", dir: 1, speed: 1, sway: 1 },
+            bopomofo: { title: "⚠️ 音符掉下來了 ⚠️", desc: "快點擊音符，收集美妙的音樂！", icon: "🎵", hit: "✨", dir: 1, speed: 0.8, sway: 2 },
+            numbers: { title: "⚠️ 氣球飛走啦 ⚠️", desc: "快點擊氣球，把它們抓住！", icon: "🎈", hit: "💥", dir: -1, speed: 1.2, sway: 1 }
+        };
+
+        // --- ★ 音樂與音效引擎 ★ ---
+        const bgmUrls = {
+            start: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3',
+            animals: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3',
+            vehicles: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Run%20Amok.mp3',
+            daily: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3',
+            space: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Builder.mp3',
+            plants: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Quirky%20Dog.mp3',
+            food: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Merry%20Go.mp3',
+            english_alpha: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3',
+            english_words: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3',
+            bopomofo: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3',
+            numbers: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Run%20Amok.mp3'
+        };
+
+        const bgmPlayer = new Audio();
+        bgmPlayer.loop = true;
+        bgmPlayer.volume = 0.3; 
+        let isMusicMuted = false;
+        let currentTrack = '';
+
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playBeep(type) {
+            if (!audioCtx || isMusicMuted) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            if (type === 'collect') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+            }
+        }
+
+        function changeMusic(trackKey) {
+            if (currentTrack === trackKey) return; 
+            currentTrack = trackKey;
+            if (bgmUrls[trackKey]) {
+                bgmPlayer.src = bgmUrls[trackKey];
+                if (!isMusicMuted && audioUnlocked) {
+                    bgmPlayer.play().catch(e => console.log("等待互動以播放音樂", e));
+                }
+            }
+        }
+
+        document.getElementById('btn-toggle-music').addEventListener('click', () => {
+            isMusicMuted = !isMusicMuted;
+            const musicBtn = document.getElementById('btn-toggle-music');
+            if (isMusicMuted) {
+                bgmPlayer.pause(); musicBtn.innerText = '🔇';
+            } else {
+                if (currentTrack) bgmPlayer.play().catch(e => console.log(e));
+                musicBtn.innerText = '🎵';
+            }
+        });
+
+        // --- 狀態變數 ---
+        let currentCategory = 'animals';
+        let currentLevel = 1;
+        let targetItems = [], score = 0, currentTarget = null;
+        let mapItems = [], particles = [], portal = null;
+        let lastTime = 0, isPlaying = false, audioUnlocked = false, isLooping = false;
+        let speedBoostTimer = 0, moveDisabledTimer = 0;
+        let hitCooldown = 0; 
+        let logicalWidth = 800, logicalHeight = 600;
+        let playerName = "探險家";
+
+        const player = {
+            x: 100, y: 100, size: 50 * globalScale, baseSpeed: 180, speed: 180, vx: 0, vy: 0,
+            avatarType: 'emoji', avatarStr: '🤠', image: null, bounceTime: 0, bounceOffset: 0
+        };
+
+        const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, w: false, a: false, s: false, d: false };
+        let targetPos = { x: null, y: null, active: false }, isPointerDown = false;
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            if (!parent) return;
+            logicalWidth = parent.clientWidth || window.innerWidth;
+            logicalHeight = parent.clientHeight || window.innerHeight;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = logicalWidth * dpr;
+            canvas.height = logicalHeight * dpr;
+            canvas.style.width = `${logicalWidth}px`;
+            canvas.style.height = `${logicalHeight}px`;
+            ctx.restore(); ctx.save(); ctx.scale(dpr, dpr);
+            player.x = Math.max(player.size/2, Math.min(logicalWidth - player.size/2, player.x));
+            player.y = Math.max(player.size/2, Math.min(logicalHeight - player.size/2, player.y));
+        }
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
+        setTimeout(resizeCanvas, 100);
+
+        function speakWord(text) {
+            if (!audioUnlocked) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            if (currentCategory === 'bopomofo') { utterance.lang = 'zh-TW'; utterance.rate = 1.0; } 
+            else { utterance.lang = 'en-US'; utterance.rate = 0.9; }
+            window.speechSynthesis.speak(utterance);
+        }
+
+        document.addEventListener('pointerdown', () => {
+            initAudio();
+            if (!audioUnlocked) { 
+                const unlockUtterance = new SpeechSynthesisUtterance(''); 
+                window.speechSynthesis.speak(unlockUtterance); 
+                audioUnlocked = true; 
+                if (!currentTrack) changeMusic('start');
+                else if (!isMusicMuted) bgmPlayer.play().catch(e => console.log(e));
+            }
+        }, { once: true });
+
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.cat-btn').forEach(b => { b.classList.remove('bg-white', 'text-gray-800'); b.classList.add('bg-white/30', 'text-white'); });
+                e.target.classList.remove('bg-white/30', 'text-white'); e.target.classList.add('bg-white', 'text-gray-800');
+                currentCategory = e.target.dataset.cat; currentLevel = 1;
+            });
+        });
+
+        document.getElementById('btn-start-game').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            initAudio();
+            if (!audioUnlocked) { const unlockUtterance = new SpeechSynthesisUtterance(''); window.speechSynthesis.speak(unlockUtterance); audioUnlocked = true; }
+            const startScreen = document.getElementById('start-screen'); startScreen.style.opacity = '0';
+            setTimeout(() => { startScreen.classList.add('hidden'); document.getElementById('game-ui-area').classList.remove('hidden'); resizeCanvas(); initGame(); }, 300);
+        });
+
+        document.getElementById('btn-exit-game').addEventListener('click', () => {
+            isPlaying = false;
+            document.getElementById('game-ui-area').classList.add('hidden'); document.getElementById('minigame-overlay').classList.add('hidden'); document.getElementById('success-modal').classList.add('hidden'); document.getElementById('avatar-modal').classList.add('hidden');
+            clearTimeout(miniGameTimer); const startScreen = document.getElementById('start-screen'); startScreen.classList.remove('hidden');
+            setTimeout(() => { startScreen.style.opacity = '1'; }, 10);
+            changeMusic('start');
+            if (audioUnlocked) speakWord("See you!");
+        });
+
+        function initGame() {
+            score = 0; mapItems = []; particles = []; portal = null; targetPos.active = false; hitCooldown = 0;
+            keys.ArrowUp=keys.ArrowDown=keys.ArrowLeft=keys.ArrowRight=keys.w=keys.a=keys.s=keys.d = false;
+            
+            const catData = vocabData[currentCategory];
+            const maxScore = currentLevel + 2; 
+            
+            changeMusic(currentCategory);
+            
+            document.getElementById('score-display').innerText = `進度: ${score} / ${maxScore}`;
+            document.getElementById('top-bar').style.backgroundColor = catData.color;
+            document.getElementById('title-icon').innerText = catData.icon;
+            document.getElementById('title-text').innerText = catData.name;
+            document.getElementById('level-badge').innerText = `Lv. ${currentLevel} / 3`;
+            document.getElementById('level-badge').style.color = catData.color;
+            document.body.style.backgroundColor = catData.bgTheme;
+            
+            player.x = logicalWidth / 2;
+            player.y = logicalHeight * 0.85; 
+
+            let shuffled = [...catData.items].sort(() => 0.5 - Math.random());
+            targetItems = shuffled.slice(0, maxScore);
+            
+            let decoCount = currentLevel * 2 + 1;
+            let remainingItems = shuffled.slice(maxScore);
+            let decoItems = [];
+            for(let i=0; i<decoCount; i++) { if(remainingItems.length > 0) decoItems.push(remainingItems[i % remainingItems.length]); }
+
+            const allToPlace = [...targetItems, ...decoItems];
+            const itemSize = 40 * globalScale;
+
+            allToPlace.forEach(item => {
+                let placed = false; let rPctX, rPctY, attempts = 0;
+                while(!placed && attempts < 100) {
+                    rPctX = Math.random() * 0.72 + 0.14; rPctY = Math.random() * 0.42 + 0.38; 
+                    let curX = rPctX * logicalWidth; let curY = rPctY * logicalHeight;
+                    let overlapWithItems = mapItems.some(m => { return Math.hypot((m.pctX * logicalWidth) - curX, (m.pctY * logicalHeight) - curY) < 85 * globalScale; });
+                    let overlapWithPlayer = Math.hypot(player.x - curX, player.y - curY) < (player.size / 2 + itemSize / 2 + 50);
+                    if(!overlapWithItems && !overlapWithPlayer) placed = true;
+                    attempts++;
+                }
+                mapItems.push({ ...item, pctX: rPctX, pctY: rPctY, size: itemSize, collected: false, bounceTime: Math.random() * Math.PI * 2 });
+            });
+            
+            nextQuestion();
+            isPlaying = true;
+            if (!isLooping) { isLooping = true; lastTime = 0; requestAnimationFrame(gameLoop); }
+            scheduleMiniGame();
+        }
+
+        function nextQuestion() {
+            if (score >= targetItems.length) {
+                portal = { pctX: 0.5, pctY: 0.55, size: 80, angle: 0, emoji: '🌀' };
+                updateBubble(`太棒了！所有物品都找到了，${playerName}快走進傳送門！`);
+                speakWord("Excellent!");
+                return;
+            }
+            currentTarget = targetItems[score];
+            updateBubble(`嗨 ${playerName}，請尋找：<br><span class="text-blue-600 font-black">「${currentTarget.clue}」</span>`);
+        }
+
+        function updateBubble(htmlStr) { document.getElementById('owl-text').innerHTML = htmlStr; }
+        document.getElementById('btn-hint').addEventListener('click', () => { if (currentTarget) speakWord(currentTarget.word); });
+
+        window.addEventListener('keydown', (e) => { if(keys.hasOwnProperty(e.key)){ keys[e.key] = true; }});
+        window.addEventListener('keyup', (e) => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function handlePointerDown(e) {
+            if (!isPlaying || isMiniGameActive) return;
+            isPointerDown = true; targetPos = { ...getPointerPos(e), active: true };
+        }
+        function handlePointerMove(e) {
+            if (!isPointerDown || !isPlaying || isMiniGameActive) return;
+            targetPos = { ...getPointerPos(e), active: true };
+        }
+
+        canvas.addEventListener('mousedown', handlePointerDown);
+        canvas.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', () => isPointerDown = false);
+        canvas.addEventListener('touchstart', handlePointerDown, {passive: false});
+        canvas.addEventListener('touchmove', handlePointerMove, {passive: false});
+        window.addEventListener('touchend', () => isPointerDown = false);
+
+        ['up','down','left','right'].forEach(dir => {
+            const btn = document.getElementById(`btn-${dir}`);
+            const keyMap = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyMap[dir]] = true; targetPos.active = false; });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyMap[dir]] = false; });
+            btn.addEventListener('mousedown', () => { keys[keyMap[dir]] = true; targetPos.active = false; });
+            btn.addEventListener('mouseup', () => { keys[keyMap[dir]] = false; });
+            btn.addEventListener('mouseleave', () => { keys[keyMap[dir]] = false; });
+        });
+
+        function createParticles(x, y, color) {
+            for(let i=0; i<15; i++) { particles.push({ x, y, vx: (Math.random()-0.5)*400, vy: (Math.random()-0.5)*400, life: 1.0, color, size: Math.random()*8+4 }); }
+        }
+
+        function gameLoop(timestamp) {
+            if (!isLooping) return;
+            if (lastTime === 0) lastTime = timestamp;
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.1); lastTime = timestamp;
+            if (isPlaying) { if (!isMiniGameActive) update(dt); draw(); }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- 核心物理更新：探險家不卡住，把錯的物件踢開 ---
+        function update(dt) {
+            if (hitCooldown > 0) hitCooldown -= dt;
+            
+            let nextX = player.x;
+            let nextY = player.y;
+
+            if (moveDisabledTimer > 0) { 
+                moveDisabledTimer -= dt; 
+                player.bounceOffset = 0; 
+                targetPos.active = false; 
+            } else {
+                player.speed = speedBoostTimer > 0 ? (speedBoostTimer -= dt, player.baseSpeed * 1.6) : player.baseSpeed;
+                let kbVx = (keys.ArrowRight || keys.d) - (keys.ArrowLeft || keys.a);
+                let kbVy = (keys.ArrowDown || keys.s) - (keys.ArrowUp || keys.w);
+
+                if (kbVx !== 0 || kbVy !== 0) { 
+                    targetPos.active = false; 
+                    const len = Math.hypot(kbVx, kbVy); 
+                    nextX += (kbVx / len) * player.speed * dt; 
+                    nextY += (kbVy / len) * player.speed * dt; 
+                } else if (targetPos.active) {
+                    const dx = targetPos.x - player.x, dy = targetPos.y - player.y, dist = Math.hypot(dx, dy);
+                    if (dist > 5) { 
+                        nextX += (dx / dist) * player.speed * dt; 
+                        nextY += (dy / dist) * player.speed * dt; 
+                    } else { 
+                        targetPos.active = false; 
+                    }
+                }
+
+                player.bounceTime += dt * 15;
+                player.bounceOffset = (nextX !== player.x || nextY !== player.y) ? Math.abs(Math.sin(player.bounceTime)) * 10 : 0;
+            }
+
+            let collidedWrongItem = false;
+            if (!portal) {
+                mapItems.forEach(item => {
+                    if (item.collected) return;
+                    let itemX = item.pctX * logicalWidth; 
+                    let itemY = item.pctY * logicalHeight;
+                    let dist = Math.hypot(nextX - itemX, nextY - itemY);
+                    let radiusSum = (player.size/2 + item.size * 0.65); 
+
+                    if (dist < radiusSum) {
+                        if (item.word === currentTarget.word) {
+                            item.collected = true; 
+                            playBeep('collect');
+                            createParticles(itemX, itemY, '#10b981'); 
+                            speakWord(item.word); 
+                            score++;
+                            document.getElementById('score-display').innerText = `進度: ${score} / ${currentLevel + 2}`; 
+                            targetPos.active = false; 
+                            nextQuestion();
+                        } else {
+                            collidedWrongItem = true;
+                            
+                            let dx = itemX - nextX;
+                            let dy = itemY - nextY;
+                            if (dx === 0 && dy === 0) { dx = 1; dy = 0; }
+                            
+                            let angle = Math.atan2(dy, dx);
+                            let overlap = radiusSum - dist;
+                            
+                            let pushDist = overlap + (20 * globalScale); 
+                            
+                            item.pctX += (Math.cos(angle) * pushDist) / logicalWidth;
+                            item.pctY += (Math.sin(angle) * pushDist) / logicalHeight;
+                            
+                            item.pctX = Math.max(0.08, Math.min(0.92, item.pctX));
+                            item.pctY = Math.max(0.35, Math.min(0.92, item.pctY));
+                        }
+                    }
+                });
+
+                if (collidedWrongItem && hitCooldown <= 0) {
+                    hitCooldown = 1.0; 
+                    playBeep('wrong');
+                    createParticles(player.x, player.y, '#ef4444');
+                    speakWord("Help!");
+                    updateBubble(`哎呀，不對喔！${playerName}再聽聽線索：<br><span class="text-rose-600 font-black">「${currentTarget.clue}」</span>`);
+                }
+            } else {
+                portal.angle += dt * 2; 
+                let portalX = portal.pctX * logicalWidth; 
+                let portalY = portal.pctY * logicalHeight;
+                if (Math.hypot(nextX - portalX, nextY - portalY) < (25 * globalScale)) { 
+                    isPlaying = false; showSuccessModal(); 
+                }
+            }
+
+            player.x = nextX;
+            player.y = nextY;
+            player.x = Math.max(player.size/2, Math.min(logicalWidth - player.size/2, player.x));
+            player.y = Math.max(player.size/2, Math.min(logicalHeight - player.size/2, player.y));
+
+            for(let i = particles.length - 1; i >= 0; i--) { let p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.5; if(p.life <= 0) particles.splice(i, 1); }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+
+            if (targetPos.active && !moveDisabledTimer) {
+                ctx.save(); ctx.beginPath(); ctx.arc(targetPos.x, targetPos.y, 8 * globalScale, 0, Math.PI*2); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill();
+                ctx.lineWidth = 2 * globalScale; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
+                ctx.beginPath(); ctx.arc(targetPos.x, targetPos.y, (8 + (Date.now()%600)/600*15) * globalScale, 0, Math.PI*2); ctx.strokeStyle = `rgba(255,255,255,${1-(Date.now()%600)/600})`; ctx.stroke(); ctx.restore();
+            }
+
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            mapItems.forEach(item => {
+                let itemX = item.pctX * logicalWidth; let itemY = item.pctY * logicalHeight;
+                ctx.save(); ctx.translate(itemX, itemY + (item.collected ? 0 : Math.sin(item.bounceTime)*5));
+                if (item.collected) { ctx.filter = 'grayscale(100%)'; }
+                ctx.beginPath(); ctx.arc(0, 0, item.size * 0.7, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+                ctx.lineWidth = 3 * globalScale; ctx.strokeStyle = item.collected ? '#d1d5db' : '#3b82f6'; ctx.stroke();
+                ctx.font = `bold ${item.size * 0.7}px 'Nunito', Arial`; ctx.fillStyle = item.collected ? '#9ca3af' : '#1e3a8a'; ctx.fillText(item.emoji, 0, 2 * globalScale);
+                ctx.filter = 'none'; ctx.font = 'bold 18px Noto Sans TC'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'; 
+                ctx.strokeText(item.word, 0, -40 * globalScale); ctx.fillStyle = item.collected ? '#10b981' : '#374151'; ctx.fillText(item.word, 0, -40 * globalScale);
+                ctx.restore();
+            });
+
+            if (portal) {
+                let portalX = portal.pctX * logicalWidth; let portalY = portal.pctY * logicalHeight;
+                ctx.save(); ctx.translate(portalX, portalY); ctx.rotate(portal.angle); ctx.font = `${portal.size * globalScale}px Arial`; ctx.fillText(portal.emoji, 0, 0); ctx.restore();
+                ctx.font = 'bold 16px Nunito'; ctx.fillStyle = '#3b82f6'; ctx.fillText('Go Here!', portalX, portalY - 45 * globalScale);
+            }
+
+            ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + player.size/2, 18 * globalScale, 6 * globalScale, 0, 0, Math.PI*2); ctx.fill();
+            
+            if(speedBoostTimer > 0) {
+                ctx.beginPath(); ctx.ellipse(player.x, player.y, player.size, player.size/2, 0, 0, Math.PI*2);
+                ctx.strokeStyle = `rgba(250, 204, 21, ${0.5 + Math.sin(Date.now()/100)*0.5})`; ctx.lineWidth = 4 * globalScale; ctx.stroke();
+            }
+
+            ctx.save(); ctx.translate(player.x, player.y - player.bounceOffset);
+            if (moveDisabledTimer > 0) { ctx.rotate(Math.sin(Date.now()/50)*0.2); ctx.font = `${24 * globalScale}px Arial`; ctx.fillText('💫', 0, -player.size); } 
+            else if (player.vx < 0) { ctx.scale(-1, 1); }
+
+            ctx.beginPath(); ctx.arc(0, 0, player.size * 0.55, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.lineWidth = 3 * globalScale; ctx.strokeStyle = '#fbbf24'; ctx.stroke();
+
+            if (player.avatarType === 'emoji') { ctx.font = `${player.size * 0.8}px Arial`; ctx.fillText(player.avatarStr, 0, 2 * globalScale); } 
+            else if (player.avatarType === 'image' && player.image) { 
+                ctx.save(); ctx.beginPath(); ctx.arc(0, 0, player.size * 0.55, 0, Math.PI * 2); ctx.clip(); 
+                const diameter = player.size * 1.1; const scale = Math.max(diameter / player.image.width, diameter / player.image.height);
+                const drawW = player.image.width * scale; const drawH = player.image.height * scale;
+                ctx.drawImage(player.image, -drawW/2, -drawH/2, drawW, drawH); ctx.restore();
+            }
+            ctx.restore();
+
+            ctx.save();
+            ctx.font = "bold 18px 'Noto Sans TC', sans-serif";
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff';
+            ctx.strokeText(playerName, player.x, player.y + player.size * 0.65);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillText(playerName, player.x, player.y + player.size * 0.65);
+            ctx.restore();
+
+            particles.forEach(p => { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); });
+            ctx.globalAlpha = 1.0;
+        }
+
+        const avatarModal = document.getElementById('avatar-modal');
+        const nameInput = document.getElementById('player-name-input');
+
+        document.getElementById('current-avatar-btn').addEventListener('click', () => {
+            nameInput.value = playerName;
+            avatarModal.classList.remove('hidden');
+        });
+
+        document.getElementById('close-avatar-btn').addEventListener('click', () => {
+            let finalName = nameInput.value.trim();
+            playerName = finalName ? finalName : "探險家";
+            if (isPlaying && !isMiniGameActive) { nextQuestion(); }
+            avatarModal.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.avatar-opt').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                player.avatarType = 'emoji'; player.avatarStr = e.target.dataset.avatar;
+                document.getElementById('current-avatar-btn').innerHTML = player.avatarStr;
+            });
+        });
+
+        document.getElementById('upload-photo').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = () => {
+                        player.avatarType = 'image'; player.image = img;
+                        document.getElementById('current-avatar-btn').innerHTML = `<img src="${event.target.result}" class="w-full h-full rounded-full object-cover">`;
+                    }
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // --- ★ 專屬危機小遊戲邏輯 ★ ---
+        let isMiniGameActive = false; let miniGameTimer; let clouds = []; let cloudDropSpeed = 1;
+        function scheduleMiniGame() { clearTimeout(miniGameTimer); const delay = (Math.random() * 15000) + 15000; miniGameTimer = setTimeout(triggerMiniGame, delay); }
+
+        function triggerMiniGame() {
+            if (!isPlaying || portal) return; 
+            isMiniGameActive = true; targetPos.active = false;
+            keys.ArrowUp=keys.ArrowDown=keys.ArrowLeft=keys.ArrowRight=keys.w=keys.a=keys.s=keys.d = false;
+            
+            const mg = minigames[currentCategory] || minigames.animals;
+            updateBubble(`⚠️ 糟糕！遇到麻煩了！${playerName}快幫忙！`); 
+            speakWord("Help!");
+            
+            document.getElementById('minigame-title').innerText = mg.title;
+            document.getElementById('minigame-desc').innerText = mg.desc;
+            
+            const container = document.getElementById('cloud-container'); container.innerHTML = '';
+            document.getElementById('minigame-overlay').classList.remove('hidden');
+            
+            clouds = []; const cloudCount = currentLevel * 3 + 2; cloudDropSpeed = currentLevel * 0.5 + 0.5;
+            for(let i=0; i<cloudCount; i++) createCloudEl(container, i, mg);
+            requestAnimationFrame(updateMiniGame);
+        }
+
+        function createCloudEl(container, i, mg) {
+            const el = document.createElement('div'); el.innerHTML = mg.icon;
+            el.className = 'absolute text-6xl md:text-7xl cursor-pointer hover:scale-125 transition-transform select-none';
+            el.style.left = `${Math.random() * 80 + 10}%`; 
+            
+            let startY = mg.dir === 1 ? -60 - Math.random() * 100 : container.clientHeight + Math.random() * 100;
+            el.style.top = `${startY}px`;
+            
+            const cloudObj = { 
+                el, y: startY, x: Math.random() * 80 + 10,
+                speed: (Math.random() * 1.5 + 1) * cloudDropSpeed * mg.speed,
+                swayAmount: mg.sway * (Math.random() + 0.5), swaySpeed: Math.random() * 0.05 + 0.02, swayOffset: Math.random() * Math.PI * 2,
+                active: true, mg: mg
+            };
+            clouds.push(cloudObj);
+            
+            el.addEventListener('mousedown', () => removeCloud(cloudObj));
+            el.addEventListener('touchstart', (e) => { e.preventDefault(); removeCloud(cloudObj); });
+            container.appendChild(el);
+        }
+
+        function removeCloud(c) { if(!c.active) return; c.active = false; c.el.innerHTML = c.mg.hit; setTimeout(() => c.el.remove(), 200); }
+        
+        function updateMiniGame() {
+            if(!isMiniGameActive) return; let allRemoved = true, failed = false;
+            let containerHeight = document.getElementById('cloud-container').clientHeight;
+            
+            clouds.forEach(c => { 
+                if(c.active) { 
+                    allRemoved = false; 
+                    c.y += c.speed * c.mg.dir; 
+                    c.el.style.top = `${c.y}px`; 
+                    
+                    c.swayOffset += c.swaySpeed;
+                    let currentX = c.x + Math.sin(c.swayOffset) * c.swayAmount;
+                    c.el.style.left = `${currentX}%`;
+                    
+                    if (c.mg.dir === 1 && c.y > containerHeight) failed = true; 
+                    if (c.mg.dir === -1 && c.y < -60) failed = true; 
+                } 
+            });
+            if (failed) endMiniGame(false); else if (allRemoved) endMiniGame(true); else requestAnimationFrame(updateMiniGame);
+        }
+
+        function endMiniGame(success) {
+            isMiniGameActive = false; document.getElementById('minigame-overlay').classList.add('hidden');
+            if (success) { updateBubble(`太棒了！危機解除了！獲得加速獎勵！`); speakWord("Great job!"); speedBoostTimer = 5.0; } 
+            else { updateBubble(`哎呀！被抓到了，頭好暈啊...`); speakWord("Oh no!"); moveDisabledTimer = 2.0; }
+            setTimeout(() => { if (isPlaying && !portal) nextQuestion(); }, 3000); scheduleMiniGame();
+        }
+
+        function showSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            const title = document.getElementById('success-title');
+            const msg = document.getElementById('success-msg');
+            const btn = document.getElementById('btn-next-level');
+
+            if (currentLevel < 3) {
+                title.innerText = '太棒了！'; title.className = 'text-3xl font-black text-emerald-600 mb-2';
+                msg.innerText = `${playerName}完成了 Lv. ${currentLevel}，準備好迎接更難的挑戰了嗎？`;
+                btn.innerText = `進入 Lv. ${currentLevel + 1} ➡️`;
+                btn.onclick = () => { currentLevel++; modal.classList.add('hidden'); initGame(); };
+            } else {
+                title.innerText = '完美通關！'; title.className = 'text-3xl font-black text-amber-500 mb-2';
+                msg.innerText = `哇！${playerName}已經完成了 ${vocabData[currentCategory].name} 的所有任務囉！`;
+                btn.innerText = `重新遊玩本區 🔄`;
+                btn.onclick = () => { currentLevel = 1; modal.classList.add('hidden'); initGame(); };
+            }
+            modal.classList.remove('hidden'); fireConfetti();
+        }
+
+        function fireConfetti() {
+            const container = document.getElementById('confetti-container'); container.innerHTML = '';
+            const colors = ['#fde047', '#3b82f6', '#10b981', '#ef4444', '#a855f7'];
+            for(let i=0; i<50; i++) {
+                const conf = document.createElement('div'); conf.style.position = 'absolute'; conf.style.width = '10px'; conf.style.height = '10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)]; conf.style.left = '50%'; conf.style.top = '50%';
+                const angle = Math.random() * Math.PI * 2, velocity = 50 + Math.random() * 150;
+                const tx = Math.cos(angle) * velocity, ty = Math.sin(angle) * velocity - 100, rot = Math.random() * 360;
+                conf.animate([
+                    { transform: `translate(0,0) rotate(0deg)`, opacity: 1 },
+                    { transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg)`, opacity: 1, offset: 0.5 },
+                    { transform: `translate(${tx*1.5}px, ${ty+200}px) rotate(${rot*2}deg)`, opacity: 0 }
+                ], { duration: 1500 + Math.random()*1000, easing: 'cubic-bezier(.25,.8,.25,1)' });
+                container.appendChild(conf);
+            }
+        }
+    </script>
+</body>
+</html>
